@@ -1,0 +1,33 @@
+name: Construir Pesolume APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Preparar proyecto Android
+        run: |
+          mkdir -p www/icons
+          cp Pesolume-Android-PWA/index.html www/
+          cp Pesolume-Android-PWA/manifest.webmanifest www/
+          cp Pesolume-Android-PWA/sw.js www/
+          cp -R Pesolume-Android-PWA/css Pesolume-Android-PWA/js Pesolume-Android-PWA/bank-logos www/
+          cat > www/icons/icon.svg <<'SVG'
