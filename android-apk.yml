@@ -1,0 +1,71 @@
+name: Construir Pesolume APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Preparar proyecto Android
+        run: |
+          mkdir -p www/icons
+          cp Pesolume-Android-PWA/index.html www/
+          cp Pesolume-Android-PWA/manifest.webmanifest www/
+          cp Pesolume-Android-PWA/sw.js www/
+          cp -R Pesolume-Android-PWA/css Pesolume-Android-PWA/js Pesolume-Android-PWA/bank-logos www/
+          cat > www/icons/icon.svg <<'SVG'
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="110" fill="#0a120e"/>
+            <circle cx="256" cy="256" r="174" fill="#10271c" stroke="#10c99a" stroke-width="18"/>
+            <text x="256" y="350" text-anchor="middle" font-family="Arial,sans-serif" font-size="290" font-weight="bold" fill="#10c99a">P</text>
+          </svg>
+          SVG
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.pesolume.app",
+            "appName": "Pesolume",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          JSON
+          cat > package.json <<'JSON'
+          {
+            "name": "pesolume-android",
+            "version": "1.0.0",
+            "private": true
+          }
+          JSON
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install --save-dev @capacitor/cli@7
+          npx cap add android
+          npx cap sync android
+
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pesolume-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
